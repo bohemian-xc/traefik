@@ -1,0 +1,70 @@
+services:
+  traefik:
+    image: ${TRAEFIK_IMAGE_VERSION}
+    container_name: ${TRAEFIK_CONTAINER_NAME}
+    hostname: ${TRAEFIK_HOST_NAME}
+    restart: always
+    security_opt:
+      - no-new-privileges:true
+    dns:
+      - ${INTERNAL_DNS_VIP}
+    ports:
+      # Exposes ports to the Macvlan interfaces implicitly
+      - "80:80"
+      - "443:443"
+      - "8080:8080"
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - ${TRAEFIK_CONFIG_DIR}/traefik.yml:/etc/traefik/traefik.yml:ro
+      - ${TRAEFIK_CONFIG_DIR}/rules/:/etc/traefik/rules/:ro
+      - ${TRAEFIK_LOG_DIR}:/var/log/traefik/
+    networks:
+      010_net:
+        ipv4_address: ${NODE_IP_SUB_010}
+      100_net:
+        ipv4_address: ${NODE_IP_SUB_100}
+      200_net:
+        ipv4_address: ${NODE_IP_SUB_200}
+      shared_net:
+    healthcheck:
+      test: ${TRAEFIK_HEALTH_CMD}
+      interval: ${TRAEFIK_HEALTH_INTERVAL}
+      timeout: ${TRAEFIK_HEALTH_TIMEOUT}
+      retries: ${TRAEFIK_HEALTH_RETRIES}
+      start_period: ${TRAEFIK_HEALTH_START_PERIOD}
+
+networks:
+  shared_net:
+    name: shared_net
+    driver: bridge
+
+  net_010:
+    name: 010_net
+    external: true
+    # Note: If not predefined, declare driver options below:
+    # driver: macvlan
+    # driver_opts:
+    #   parent: ${MACVLAN_010_PARENT}
+    # ipam:
+    #   config:
+    #     - subnet: 192.168.1.0/24
+
+  net_100:
+    name: 100_net
+    external: true
+    # driver: macvlan
+    # driver_opts:
+    #   parent: ${MACVLAN_100_PARENT}
+    # ipam:
+    #   config:
+    #     - subnet: 10.1.0.0/24
+
+  net_200:
+    name: 200_net
+    external: true
+    # driver: macvlan
+    # driver_opts:
+    #   parent: ${MACVLAN_200_PARENT}
+    # ipam:
+    #   config:
+    #     - subnet: 10.2.0.0/24
